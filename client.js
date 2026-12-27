@@ -29041,7 +29041,7 @@ wbGenStatus === 'sent' && Date.now() - wbGenSentAt < 5000 ? h('span', { classNam
         // v0.16.50 D-0011：条件注入 sessions/uiSession/remote（不可用→直连禁用，插件照常加载；出口 inject 保持 ['slots']）
         try {
           if (typeof ctx.inject === 'function') {
-            ctx.inject(['sessions', 'uiSession', 'remote', 'remote.session'], (scope) => {
+            const bindRemote = (scope, sessionKey) => {
               const getService = (name) => {
                 try {
                   if (scope && scope[name]) return scope[name]
@@ -29051,7 +29051,7 @@ wbGenStatus === 'sent' && Date.now() - wbGenSentAt < 5000 ? h('span', { classNam
                 return null
               }
               const remote = getService('remote')
-              const remoteSession = getService('remote.session')
+              const remoteSession = getService(sessionKey)
               let remoteFacade = null
               if (remoteSession && typeof remoteSession === 'object') remoteFacade = { session: remoteSession }
               else if (remote && typeof remote === 'object') {
@@ -29059,10 +29059,16 @@ wbGenStatus === 'sent' && Date.now() - wbGenSentAt < 5000 ? h('span', { classNam
               }
               const services = { sessions: getService('sessions'), uiSession: getService('uiSession'), remote: remoteFacade }
               if (services.sessions && services.uiSession && services.remote && services.remote.session) {
+                const prev = P16_DIRECT_BRIDGE.services
+                if (prev?.sessions === services.sessions && prev.uiSession === services.uiSession && prev.remote?.session === services.remote.session) return
                 P16_DIRECT_BRIDGE.services = services
                 P16_DIRECT_BRIDGE.notify()
               }
-            })
+            }
+            // 0.3 使用点号；0.4 将两种键规范化为同一服务，避免重复通知。
+            for (const key of ['remote:session', 'remote.session']) {
+              ctx.inject(['sessions', 'uiSession', 'remote', key], (scope) => bindRemote(scope, key))
+            }
           }
         } catch (error) { /* 直连不可用；复制回退 */ }
         ctx.slots.inject('sidebar.panellist', () =>

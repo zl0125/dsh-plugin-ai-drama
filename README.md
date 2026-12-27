@@ -52,7 +52,7 @@
 | 成本与生成编排 | 成本预估 + 三级闸门；`fast / standard / strong` 成本档位；预算台账（同一任务只计费一次）；多集批量（规划 → 提交 → 收敛）；幂等提交 / 断点 resume / 漂移检测；产物入库安全硬化（禁私网、重定向 ≤5 跳、流式 ≤64MB）；画布绑定 / 对账 / 状态；**宿主直连生图、自动取回 / 自动绑定、后台 worker 托管**；**submit 异步化 + status-all 快照对账 / 任务通知降噪**；生图提示词 MAIN / NEGATIVE / SCENESHEET 分段传递 |
 | 技能与工具 | **38 个 `drama_*` Agent 工具**（仅「短剧模式」会话注册）；**19 个随包技能**；技能管理（校验 / active·disabled / inventory / 「Skill 管理」四 tab UI）；`/drama` 斜杠命令；「短剧模式」预设（短剧编剧 / 制片 / 分镜导演 / 合规顾问人格，移除 shell 类工具） |
 | 导入导出与交付 | 剧本导入（预览 → 落盘）；**分镜提示词 MD 导入桥（`format=shot-prompt`）**；VCS 视图 / `drama-vsc-brief` 简报；导出 Markdown 全本 / JSON 结构化包 / CSV 分镜表 / **Manifest** / **SRT 字幕 / 剪辑清单 CSV**；定稿快照与回滚；账本（场景 / 内外景 / 镜头 / 时长 / 角色 / 地点 + 成本提示） |
-| 宿主契约与兼容 | **80 个宿主路由**（`POST /api/ai-drama/<method>`，覆盖项目 / 内容 / 素材 / 资产 / 风格 / 备份 / 技能等）；`dsh.bundle` 双补丁 + `dsh.client`；DSH 0.3.x 线兼容（0.3.0-rc.1 起）；preset 模板变量白名单 + peer 范围门禁 |
+| 宿主契约与兼容 | **80 个宿主路由**（`POST /api/ai-drama/<method>`，覆盖项目 / 内容 / 素材 / 资产 / 风格 / 备份 / 技能等）；`dsh.bundle` 双补丁 + `dsh.client`；兼容 DSH 0.3.x 和 0.4.x（各自从 rc.1 起）；preset 模板变量白名单 + peer 范围门禁 |
 
 > 口径：公开版 **v0.16.373**；38 个 Agent 工具 / 80 个宿主路由 / 19 个随包技能 / 14 页签。
 
@@ -60,7 +60,7 @@
 
 要求：
 
-- **DeepSeek Harness ≥ `0.3.0-rc.1` 且 < `0.4.0-0`**（`0.3.x` 线；见「Harness 兼容性」）
+- **DeepSeek Harness `0.3.x`（从 `0.3.0-rc.1` 起）或 `0.4.x`（从 `0.4.0-rc.1` 起）**
 - **Node.js `^22.19.0 || ^24.0.0`**
 - Web 界面（插件含客户端半，需要 `dsh web` / 桌面端的 Web 面）
 
@@ -312,11 +312,11 @@ dsh-plugin-ai-drama/
 
 | 项 | 约定 |
 |---|---|
-| 适配 Harness | **0.3.0-rc.1**（`engines.dsh` / peer 声明 `>=0.3.0-rc.1 <0.4.0-0`） |
-| engines.dsh | `>=0.3.0-rc.1 <0.4.0-0`；Node `^22.19.0 \|\| ^24.0.0` |
+| 适配 Harness | **0.4.0-rc.1**：使用工作区默认环境的主目录，保留 0.3.x 旧目录读取方式 |
+| engines.dsh | `>=0.3.0-rc.1 <0.4.0-0 \|\| ^0.4.0-rc.1`；Node `^22.19.0 \|\| ^24.0.0` |
 | preset 模板变量 | 只允许跨版本保守变量 `provider` / `model`；**不得使用 `cwd` 等段落局部变量** |
-| peer 依赖 | 必选：`@deepseek-ai/cordis ^4.1.0`、`dsh-skill-filesystem / dsh-llm / dsh-tools / dsh-client-ui-primitives`（`>=0.3.0-rc.1 <0.4.0-0`）；可选：`react 18.3.1`、`dsh-client-ui-layout`、`dsh-client-ui-sidebar`（`peerDependenciesMeta.optional`） |
-| 升级 Harness 后 | 跑 `node test/all.mjs`（含 `preset-vars.mjs` 兼容套件）→ 在短剧模式发一条消息冒烟 → 记录版本与结果 |
+| peer 依赖 | 必选：`@deepseek-ai/cordis ^4.1.0`、`dsh-skill-filesystem / dsh-llm / dsh-tools / dsh-client-ui-primitives`；可选：`react 18.3.1`、`dsh-client-ui-layout`、`dsh-client-ui-sidebar`。DSH 包范围与 `engines.dsh` 一致。 |
+| 升级 Harness 后 | 运行 `npm test`，安装后在短剧模式发一条消息并检查数据源列表 |
 
 ## 开发与测试
 
@@ -334,7 +334,7 @@ npm test        # 公开仓库结构 smoke（test/public-smoke.mjs，不依赖�
 
 ## 兼容性
 
-- DSH `0.3.0-rc.1` 及以上、`< 0.4.0-0`（`0.3.x` 线）；
+- DSH 版本范围见上方「Harness 兼容性」；
 - Node.js `^22.19.0 || ^24.0.0`；
 - 宿主半跨平台；主要开发 / 验证环境为 Windows 11 + Node 24（macOS / Linux 欢迎反馈）。
 

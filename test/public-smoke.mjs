@@ -42,6 +42,8 @@ for (const patch of pkg.dsh?.bundle?.patch || []) {
 check('客户端面 platform = web', pkg.dsh?.client?.platform === 'web', String(pkg.dsh?.client?.platform))
 check('client.inject 含布局与侧栏', Array.isArray(pkg.dsh?.client?.inject) && pkg.dsh.client.inject.length >= 2, JSON.stringify(pkg.dsh?.client?.inject))
 check('Node engines 已声明', typeof pkg.engines?.node === 'string', String(pkg.engines?.node))
+check('DSH 0.4 RC 范围与所有 DSH peer 一致', pkg.engines.dsh.includes('^0.4.0-rc.1') &&
+  Object.entries(pkg.peerDependencies).every(([name, range]) => !name.startsWith('@deepseek-ai/dsh-') || range === pkg.engines.dsh))
 check('官方包走 peerDependencies', pkg.peerDependencies?.['@deepseek-ai/dsh-skill-filesystem'] !== undefined && Object.keys(pkg.dependencies || {}).length === 0)
 
 console.log('\n[2] 入口与语法')
@@ -56,6 +58,18 @@ check('index 导出 METHODS 数组', Array.isArray(indexMod.METHODS) && indexMod
 check('index 导出 inject 数组', Array.isArray(indexMod.inject))
 const toolsMod = await import(pathToFileURL(path.join(root, 'lib', 'tools.js')).href)
 check('工具清单非空且含核心工具', Array.isArray(toolsMod.DRAMA_TOOL_NAMES) && toolsMod.DRAMA_TOOL_NAMES.includes('drama_export') && toolsMod.DRAMA_TOOL_NAMES.includes('drama_check_consistency'), String(toolsMod.DRAMA_TOOL_NAMES?.length))
+
+const { listDataSources } = await import('../lib/sources.js')
+const registry = {
+  list: () => [{ defaultEnvironmentId: 'gone', path: here }, { defaultEnvironmentId: 'active', title: '新版', path: here }, { path: root }, { directory: here }],
+  environments: { mainDirectory(id) {
+    if (id !== 'active') throw new Error('Environment removed')
+    return root
+  } },
+}
+const { sources } = await listDataSources({ registry })
+check('跳过失效环境、优先主目录并去重', sources.length === 2 && sources[0]?.path === root && sources[0].label === '新版')
+check('兼容旧工作区目录字段', sources[1]?.path === here && sources[1].label === path.basename(here))
 
 console.log('\n[3] 组合树引用')
 const cordis = read('cordis.patch.yml')

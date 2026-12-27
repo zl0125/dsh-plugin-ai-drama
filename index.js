@@ -27,7 +27,7 @@ import { createToolDefs, classifyToolFailure, DRAMA_TEST_TOOL_NAMES, DRAMA_TOOL_
 import * as txn from './lib/txn.js'
 import { buildDramaContextCard, summarizeWriteFeedback } from './lib/context-card.js'
 import { resolveCurrentProject } from './lib/context-project.js'
-import { listDataSources } from './lib/sources.js'
+import { listDataSources, workspaceDirectory } from './lib/sources.js'
 import * as flowState from './lib/flow-state.js'
 import * as styleDna from './lib/style-dna.js'
 import * as styleInjection from './lib/style-injection.js'
@@ -505,12 +505,8 @@ async function resolveWorkspaceRoot(scope, input, config) {
       records = []
     }
     for (const record of records) {
-      for (const key of ['path', 'directory', 'dir', 'root', 'canonicalPath']) {
-        const value = record ? record[key] : undefined
-        if (typeof value === 'string' && path.isAbsolute(value) && (await store.isDirectory(value))) {
-          return { cwd: value, source: 'workspace-registry' }
-        }
-      }
+      const cwd = workspaceDirectory(registry, record)
+      if (cwd && (await store.isDirectory(cwd))) return { cwd, source: 'workspace-registry' }
     }
   }
 
@@ -3195,7 +3191,8 @@ export function apply(ctx, config = {}) {
       if (registry && typeof registry.list === 'function') {
         try {
           for (const record of await registry.list()) {
-            if (record && typeof record.path === 'string' && path.isAbsolute(record.path)) roots.add(record.path)
+            const cwd = workspaceDirectory(registry, record)
+            if (cwd) roots.add(cwd)
           }
         } catch { /* workspaceRegistry 暂不可用：等 interval 再试 */ }
       }
@@ -3277,6 +3274,5 @@ export function apply(ctx, config = {}) {
 }
 
 export { METHODS, VERSION }
-
 
 

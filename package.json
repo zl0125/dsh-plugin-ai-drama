@@ -51,21 +51,21 @@
   },
   "engines": {
     "node": "^22.19.0 || ^24.0.0",
-    "dsh": ">=0.3.0-rc.1 <0.4.0-0"
+    "dsh": ">=0.3.0-rc.1 <0.4.0-0 || ^0.4.0-rc.1"
   },
   "scripts": {
     "test": "node test/public-smoke.mjs",
     "check": "node --check index.js && node --check client.js && node --check preset.js"
   },
   "peerDependencies": {
-    "@deepseek-ai/dsh-skill-filesystem": ">=0.3.0-rc.1 <0.4.0-0",
+    "@deepseek-ai/dsh-skill-filesystem": ">=0.3.0-rc.1 <0.4.0-0 || ^0.4.0-rc.1",
     "@deepseek-ai/cordis": "^4.1.0",
-    "@deepseek-ai/dsh-llm": ">=0.3.0-rc.1 <0.4.0-0",
-    "@deepseek-ai/dsh-tools": ">=0.3.0-rc.1 <0.4.0-0",
-    "@deepseek-ai/dsh-client-ui-primitives": ">=0.3.0-rc.1 <0.4.0-0",
+    "@deepseek-ai/dsh-llm": ">=0.3.0-rc.1 <0.4.0-0 || ^0.4.0-rc.1",
+    "@deepseek-ai/dsh-tools": ">=0.3.0-rc.1 <0.4.0-0 || ^0.4.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-primitives": ">=0.3.0-rc.1 <0.4.0-0 || ^0.4.0-rc.1",
     "react": "18.3.1",
-    "@deepseek-ai/dsh-client-ui-layout": ">=0.3.0-rc.1 <0.4.0-0",
-    "@deepseek-ai/dsh-client-ui-sidebar": ">=0.3.0-rc.1 <0.4.0-0"
+    "@deepseek-ai/dsh-client-ui-layout": ">=0.3.0-rc.1 <0.4.0-0 || ^0.4.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-sidebar": ">=0.3.0-rc.1 <0.4.0-0 || ^0.4.0-rc.1"
   },
   "peerDependenciesMeta": {
     "react": {
