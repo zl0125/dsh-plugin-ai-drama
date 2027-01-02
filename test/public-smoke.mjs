@@ -126,6 +126,35 @@ check('产物中无内部路径 / 旧包名', offenders.length === 0, offenders.
 console.log('\n[7] 文档文件')
 for (const doc of ['README.md', 'LICENSE', 'CHANGELOG.md', 'CONTRIBUTING.md']) check(`${doc} 存在`, exists(doc))
 
+console.log('\n[8] 同一原生会话释放与恢复')
+{
+  const { apply } = await import('../index.js')
+  let current, host
+  const events = {}, agents = { list: () => current ? [current] : [], roots: () => current?.child ? [] : [current], get: id => current?.id === id ? current : undefined }
+  apply({ provide(k, v) { if (k === 'aiDramaHost') host = v }, effect() {}, inject(keys, init) {
+    if (keys.includes('agents')) init({ agents, on(k, fn) { events[k] = fn }, effect() {} })
+  } }, { assetGenerationBackground: false })
+  const start = (mode = 'drama', child = false) => {
+    const registered = new Map(), denied = new Set()
+    current = { id: 'relay-dm-test-member-1-main', child, registered, denied, session: { header: { agentPreset: mode } }, ctx: {
+      agents, agentPresets: { serviceFor: () => ({ mode }) }, tools: {
+        register(t) { if (registered.has(t.name)) throw Error('重复挂载'); registered.set(t.name,t); return () => registered.delete(t.name) },
+        restrict({deny}) { deny.forEach(n => denied.add(n)); return () => denied.clear() },
+      },
+    } }
+    events['agent/created']({agent:current});return current
+  }
+  const required = ['drama_list_projects','drama_create_project','drama_get_project','drama_save_contract','drama_save_world','drama_get_progress','drama_check_consistency']
+  const ready = a => required.every(n => a.registered.has(n)) && a.registered.size === host.diagnostics().toolCount
+  const first = start();check('首次注册完整工具',ready(first))
+  first.registered.clear();current=undefined;events['agent/disposed']({agent:first})
+  check('实例释放后清空注册状态',host.diagnostics().attachedAgents.length===0)
+  const second=start();host.refresh();check('相同 ID 恢复后重新挂载且扫描幂等',ready(second))
+  const third=start();events['agent/disposed']({agent:second})
+  check('缺失或迟到的旧释放事件不影响新实例',ready(third)&&!second.registered.size)
+  const child=start('drama',true);check('子代理仍受限制',!child.registered.size&&required.every(n=>child.denied.has(n)))
+  check('普通模式不挂短剧工具',!start('standard').registered.size)
+}
 console.log(`\n结果：${passed} passed, ${failed} failed`)
 if (failed) {
   console.log('失败项：')

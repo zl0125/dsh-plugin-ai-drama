@@ -2423,6 +2423,8 @@ function attachAgentTools(ctx, config, host) {
     { testTools: testToolsEnabled },
   )
   const offsByAgent = new Map()
+  // Session ids survive release/resume; tool registries belong to Agent instances.
+  const owners = new Map()
   const restrictByAgent = new Map()
   const restrictFailures = []
   const seenAgents = new Set()
@@ -2497,6 +2499,7 @@ function attachAgentTools(ctx, config, host) {
   }
 
   function detach(agentId) {
+    owners.delete(agentId)
     detachRegistered(agentId)
     detachRestrict(agentId)
     detachContext(agentId)
@@ -2529,7 +2532,7 @@ function attachAgentTools(ctx, config, host) {
         name: CONTEXT_NAME,
         order: CONTEXT_ORDER,
         // 同步读到最近一次快照；@see refreshAgentContext
-        text: () => contextByAgent.get(agent.id)?.text || '',
+        text: () => owners.get(agent.id) === agent ? state.text : '',
       })
     } catch {
       return null
@@ -2540,6 +2543,7 @@ function attachAgentTools(ctx, config, host) {
 
   /** 异步刷新某 Agent 的上下文快照（状态卡，≤8K 字符；失败不影响主流程）。 */
   async function refreshAgentContext(agent, titleHint) {
+    if (owners.get(agent.id) !== agent) return
     const state = contextByAgent.get(agent.id)
     if (!state) return
     const root = agentRootOf(agent)
@@ -2597,7 +2601,7 @@ function attachAgentTools(ctx, config, host) {
 
   /** 工具执行后：记录写后反馈 / 同步当前项目（供“写后反馈”“切项目后下一轮同步”）。 */
   async function recordToolContext(agent, toolName, args, result, isWrite) {
-    if (!agent || !agent.id) return
+    if (!agent || !agent.id || owners.get(agent.id) !== agent) return
     const state = contextByAgent.get(agent.id)
     if (!state) return
     const titleHint = args && typeof args.title === 'string' ? args.title.trim() : ''
@@ -2629,6 +2633,7 @@ function attachAgentTools(ctx, config, host) {
 
   function installInto(agent) {
     if (!agent || !agent.id) return
+    if (owners.has(agent.id) && owners.get(agent.id) !== agent) detach(agent.id)
     seenAgents.add(agent.id)
     const capability = dramaCapabilityOf(agent)
     if (!capability) {
@@ -2637,10 +2642,12 @@ function attachAgentTools(ctx, config, host) {
     }
     const registry = agentCtxGet(agent, 'tools')
     if (!registry) return
+    owners.set(agent.id, agent)
 
     /* T3：子 Agent 一律不注册 drama_*（写工具风险），改为在其作用域 restrict 掉全部工具名（fail-closed）。 */
     if (!isMainAgent(agent)) {
       detachRegistered(agent.id)
+      detachContext(agent.id)
       if (restrictByAgent.has(agent.id)) return
       const deny = dramaToolGovernanceFor(agent).deny
       if (typeof registry.restrict !== 'function') {
@@ -2882,7 +2889,11 @@ function attachAgentTools(ctx, config, host) {
     scan()
     scope.on?.('agent-preset/selected', () => scan())
     scope.on?.('agent/created', () => scan())
+    scope.on?.('agent/disposed', ({ agent }) => {
+      if (agent && owners.get(agent.id) === agent) detach(agent.id)
+    }, { global: true })
     scope.effect?.(() => () => {
+      owners.clear()
       for (const id of [...offsByAgent.keys()]) detachRegistered(id)
       for (const id of [...restrictByAgent.keys()]) detachRestrict(id)
       for (const id of [...contextByAgent.keys()]) detachContext(id)
@@ -3274,5 +3285,4 @@ export function apply(ctx, config = {}) {
 }
 
 export { METHODS, VERSION }
-
 
